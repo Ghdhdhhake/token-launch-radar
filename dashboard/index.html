@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">Token Launch Radar</span>
+  </div>
+  <div class="top-meta" id="top-meta"></div>
+</header>
+
+<main>
+  <section class="lede">
+    <div class="lede-text">
+      <h1>Protocols that record no token yet, ranked by what a launch would be worth</h1>
+      <p>Every row is priced from the snapshot itself: the market cap to TVL multiple of the protocols
+      that already trade, adjusted for seven-day momentum, for how long the protocol has run with no
+      token, for the chains its TVL already spans, and discounted by a launch probability built from
+      those same signals. Implied value is this model's claim, not a prediction and not a price.</p>
+    </div>
+    <div class="facts" id="facts"></div>
+  </section>
+
+  <section class="model-strip" id="model-strip"></section>
+
+  <section class="controls" aria-label="Board controls">
+    <div class="field grow">
+      <label for="q">Search</label>
+      <input type="search" id="q" placeholder="Name, slug, category or chain" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category"></select>
+    </div>
+    <div class="field">
+      <label for="chain">Chain</label>
+      <select id="chain"></select>
+    </div>
+    <div class="field check">
+      <label for="watchlist-only">Watchlist only</label>
+      <input type="checkbox" id="watchlist-only">
+    </div>
+    <div class="count" id="count" role="status"></div>
+  </section>
+
+  <section class="panel">
+    <div class="table-wrap">
+      <table id="board-table">
+        <caption>Pre-token protocols by implied value. Select a row for its model breakdown and farm plan.</caption>
+        <thead id="board-head"></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>
+        <h2>No protocol matches that filter</h2>
+        <p>Clear the search or pick another category or chain to see the board again.</p>
+        <button type="button" class="btn" id="clear-filters">Clear filters</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Data: the sealed DefiLlama protocol snapshot named in the header. A protocol here records no
+    token in that snapshot; that is a statement about the record, not proof none exists. Farm plans
+    are starting points for your own research, not financial advice.</p>
+  </footer>
+</main>
+
+<dialog id="detail" aria-labelledby="detail-name"></dialog>
+
+<script src="rows.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
