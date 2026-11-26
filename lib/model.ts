@@ -361,66 +361,91 @@ export function playbookFor(category: string | null): string {
   return 'generic';
 }
 
-/** The two middle steps of each playbook: the core position, and the recurring activity that keeps it qualifying. */
-const PLAYBOOK_STEPS: Record<string, { core: string; recur: string }> = {
+/** The three middle pieces of each playbook: the core position, the recurring activity that keeps it qualifying, and what that activity costs and takes. */
+const PLAYBOOK_STEPS: Record<string, { core: string; recur: string; recurCost: string; recurTime: string }> = {
   lending: {
     core: 'Supply ${cap} of USDC to {name} on {chain}, borrow about 40% against it and re-supply the borrow once, so the wallet shows both sides of the market.',
     recur: 'Rebalance the borrow weekly to keep the health factor above 1.6, and repay and re-borrow once a month so the activity spans several snapshots.',
+    recurCost: '{gas} of gas a week',
+    recurTime: '10 minutes a week',
   },
   dexs: {
     core: 'Add ${cap} of liquidity to {name}\'s busiest stable pool on {chain} and make ten small swaps through the same wallet in the first week.',
     recur: 'Swap a small amount through {name} every week and re-centre the liquidity monthly; steady volume over months reads as usage, one big day reads as farming.',
+    recurCost: '{gas} of gas a week',
+    recurTime: '10 minutes a week',
   },
   derivatives: {
     core: 'Deposit ${cap} of USDC margin on {name} and open one small hedged position, long and short in equal size, so the account trades without directional risk.',
     recur: 'Roll the hedge weekly and keep the account\'s volume spread over at least eight separate weeks; volume streaks are what perps points programs count.',
+    recurCost: '{gas} of gas a week',
+    recurTime: '15 minutes a week',
   },
   bridge: {
     core: 'Bridge ${cap} of USDC from {chain2} to {chain} through {name}, then put the bridged funds to work in one app on the far side instead of bridging straight back.',
     recur: 'Bridge a smaller amount in the opposite direction once a month and vary the routes; round trips in both directions are the usage bridges record.',
+    recurCost: '{gas} of gas a month',
+    recurTime: '15 minutes a month',
   },
   staking: {
     core: 'Stake ${cap} of the chain\'s asset through {name} on {chain} and hold the receipt token in the same wallet, unstaked and unspent, so the position is provable.',
     recur: 'Add a small top-up stake monthly and claim rewards only when they appear on {name}\'s own page; compounding quietly beats churning the position.',
+    recurCost: '{gas} of gas a month',
+    recurTime: '5 minutes a month',
   },
   curator: {
     core: 'Deposit ${cap} into a {name} vault on {chain} whose curator publishes its strategy, and keep the vault shares in the farming wallet.',
     recur: 'Check the vault\'s allocation monthly and move only if the curator changes strategy; vault programs reward duration of deposit more than movement.',
+    recurCost: 'no gas unless you move the position',
+    recurTime: '10 minutes a month',
   },
   yield: {
     core: 'Deposit ${cap} into {name}\'s main vault on {chain} and leave auto-compounding on, so yield and any points accrue to the same wallet.',
     recur: 'Harvest or restake the yield once a month and top the position up after large TVL moves; a position that only shrinks reads as abandoned.',
+    recurCost: '{gas} of gas a month',
+    recurTime: '10 minutes a month',
   },
   rwa: {
     core: 'Mint ${cap} of {name}\'s yield asset on {chain} after its onboarding check, and hold the asset rather than trading it into a secondary pool.',
     recur: 'Hold through at least two full yield distributions and keep the onboarding documents; real-world-asset programs screen holders at distribution time.',
+    recurCost: 'no gas to hold',
+    recurTime: '5 minutes a month',
   },
   stable: {
     core: 'Mint ${cap} of the stable asset through {name} on {chain} against clean collateral, and hold or lend the minted amount rather than selling it at once.',
     recur: 'Adjust collateral monthly to keep the position safely above the liquidation line, and use the minted stable in one other protocol each month.',
+    recurCost: '{gas} of gas a month',
+    recurTime: '10 minutes a month',
   },
   prediction: {
     core: 'Fund ${cap} on {name} and place small positions on five liquid markets, sized so no single outcome costs more than a fifth of the stake.',
     recur: 'Trade two or three markets a week and let positions settle rather than selling early; settled volume is the record prediction markets keep.',
+    recurCost: '{gas} of gas a week',
+    recurTime: '15 minutes a week',
   },
   chain: {
     core: 'Bridge ${cap} to {chain} and hold a balance there, then use three native apps of the chain in the first week so the wallet reads as a resident, not a visitor.',
     recur: 'Keep a weekly transaction streak on {chain}: one swap, one transfer, one app interaction; chain-level programs count active weeks above raw volume.',
+    recurCost: '{gas} of gas a week',
+    recurTime: '10 minutes a week',
   },
   generic: {
     core: 'Deposit ${cap} of USDC into {name} on {chain} through its main product and keep the position open; a wallet that only visits and never holds rarely qualifies.',
     recur: 'Make one qualifying action a week, a deposit, a swap, a vote or a claim, and keep the streak unbroken for the whole holding window.',
+    recurCost: '{gas} of gas a week',
+    recurTime: '10 minutes a week',
   },
 };
 
 /** Fill a step template with one protocol's own figures. */
-function fill(template: string, p: SnapshotProtocol, capital: number): string {
+function fill(template: string, p: SnapshotProtocol, capital: number, gasText: string): string {
   const chain = p.chains.length > 0 ? p.chains[0]! : 'its main chain';
   const chain2 = p.chains.length > 1 ? p.chains[1]! : 'Ethereum';
   return template
     .replaceAll('{name}', p.name)
     .replaceAll('{chain}', chain)
     .replaceAll('{chain2}', chain2)
+    .replaceAll('{gas}', gasText)
     .replaceAll('${cap}', `$${capital}`);
 }
 
@@ -439,8 +464,8 @@ export function farmStepsFor(p: SnapshotProtocol, age: number | null): string[] 
   const book = PLAYBOOK_STEPS[playbookFor(p.category)] ?? PLAYBOOK_STEPS.generic!;
   const steps = [
     `Set up a fresh wallet for ${p.name}, fund it on ${chain} and keep its seed phrase offline; never farm from an exchange hot wallet. Cost: ${gasText} of gas to fund and approve. Time: 10 minutes.`,
-    `${fill(book.core, p, capital)} Cost: $${capital} of capital plus ${gasText} of gas. Time: 20 minutes to set up.`,
-    `${fill(book.recur, p, capital)} Cost: ${gasText} of gas a week. Time: 10 minutes a week.`,
+    `${fill(book.core, p, capital, gasText)} Cost: $${capital} of capital plus ${gasText} of gas. Time: 20 minutes to set up.`,
+    `${fill(book.recur, p, capital, gasText)} Cost: ${fill(book.recurCost, p, capital, gasText)}. Time: ${book.recurTime}.`,
     `Hold the position for at least ${hold} days and vote or claim on ${p.name}'s own pages whenever a snapshot or points check appears. Cost: the $${capital} stays in the position. Time: ${hold} days.`,
     `Keep a farm journal with every transaction hash and date, and check ${p.name}'s official announcements monthly for a points or token post. Cost: nothing. Time: 10 minutes a month.`,
   ];
