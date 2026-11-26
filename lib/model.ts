@@ -371,7 +371,7 @@ const PLAYBOOK_STEPS: Record<string, { core: string; recur: string; recurCost: s
   },
   dexs: {
     core: 'Add ${cap} of liquidity to {name}\'s busiest stable pool on {chain} and make ten small swaps through the same wallet in the first week.',
-    recur: 'Swap a small amount through {name} every week and re-centre the liquidity monthly; steady volume over months reads as usage, one big day reads as farming.',
+    recur: 'Swap small amounts through {name} weekly and re-centre the liquidity monthly; steady volume reads as usage, one big day reads as farming.',
     recurCost: '{gas} of gas a week',
     recurTime: '10 minutes a week',
   },
@@ -388,7 +388,7 @@ const PLAYBOOK_STEPS: Record<string, { core: string; recur: string; recurCost: s
     recurTime: '15 minutes a month',
   },
   staking: {
-    core: 'Stake ${cap} of the chain\'s asset through {name} on {chain} and hold the receipt token in the same wallet, unstaked and unspent, so the position is provable.',
+    core: 'Stake ${cap} of the chain\'s asset through {name} on {chain} and hold the receipt token, unstaked and unspent, so the position is provable.',
     recur: 'Add a small top-up stake monthly and claim rewards only when they appear on {name}\'s own page; compounding quietly beats churning the position.',
     recurCost: '{gas} of gas a month',
     recurTime: '5 minutes a month',
@@ -463,11 +463,11 @@ export function farmStepsFor(p: SnapshotProtocol, age: number | null): string[] 
   const hold = holdDaysFor(age);
   const book = PLAYBOOK_STEPS[playbookFor(p.category)] ?? PLAYBOOK_STEPS.generic!;
   const steps = [
-    `Set up a fresh wallet for ${p.name}, fund it on ${chain} and keep its seed phrase offline; never farm from an exchange hot wallet. Cost: ${gasText} of gas to fund and approve. Time: 10 minutes.`,
-    `${fill(book.core, p, capital, gasText)} Cost: $${capital} of capital plus ${gasText} of gas. Time: 20 minutes to set up.`,
+    `Set up a fresh wallet for ${p.name} on ${chain}; keep its seed phrase offline and never farm from an exchange wallet. Cost: ${gasText} of gas to fund and approve. Time: 10 minutes.`,
+    `${fill(book.core, p, capital, gasText)} Cost: $${capital} of capital, ${gasText} of gas. Time: 20 minutes.`,
     `${fill(book.recur, p, capital, gasText)} Cost: ${fill(book.recurCost, p, capital, gasText)}. Time: ${book.recurTime}.`,
-    `Hold the position for at least ${hold} days and vote or claim on ${p.name}'s own pages whenever a snapshot or points check appears. Cost: the $${capital} stays in the position. Time: ${hold} days.`,
-    `Keep a farm journal with every transaction hash and date, and check ${p.name}'s official announcements monthly for a points or token post. Cost: nothing. Time: 10 minutes a month.`,
+    `Hold for at least ${hold} days, and vote or claim on ${p.name}'s own pages whenever a snapshot or points check appears. Cost: the $${capital} stays in the position. Time: ${hold} days.`,
+    `Log every transaction hash and date in a farm journal, and check ${p.name}'s announcements monthly for a points or token post. Cost: nothing. Time: 10 minutes a month.`,
   ];
   return steps.map((s) => (s.length > 600 ? `${s.slice(0, 596)}...` : s));
 }
@@ -596,12 +596,16 @@ export interface DashRow {
   steps: string[];
 }
 
-/** A farm step held to the dashboard's 200 characters, cut on a word boundary so it still reads whole. */
+/** A farm step held to the dashboard's 200 characters: whole when it fits; else without its time tail; else cut on a sentence boundary, so it never ends mid-word. */
 export function dashStep(step: string): string {
   if (step.length <= 200) return step;
-  const cut = step.slice(0, 197);
-  const at = cut.lastIndexOf(' ');
-  return `${(at > 120 ? cut.slice(0, at) : cut).trimEnd()}.`;
+  const noTime = step.replace(/ Time: [^.]*\.$/, '');
+  if (noTime.length <= 200 && noTime.length >= 20) return noTime;
+  const cut = step.slice(0, 200);
+  const sentence = cut.lastIndexOf('. ');
+  if (sentence > 100) return cut.slice(0, sentence + 1);
+  const word = cut.lastIndexOf(' ');
+  return `${(word > 120 ? cut.slice(0, word) : cut).trimEnd()}.`;
 }
 
 /** A board row's compact dashboard form. */
